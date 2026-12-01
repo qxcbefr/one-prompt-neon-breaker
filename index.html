@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON BREAKER — built by an AI agent from one prompt</title>
+<style>
+  html,body{margin:0;height:100%;background:#191419;color:#fff;font-family:system-ui,sans-serif}
+  #wrap{height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+  canvas{max-height:88vh;max-width:100vw;border-radius:18px;box-shadow:0 0 60px #c41c8355}
+  p{margin:0;opacity:.7;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="900" height="1250"></canvas>
+  <p>NEON BREAKER · one prompt · built by an AI agent</p>
+</div>
+<script type="module">
+import { create, tick, W, H, BW, BH, PAD_Y, PAD_W, PAD_H, COLS, ROWS } from './game.mjs';
+const cv = document.getElementById('c');
+const g2 = cv.getContext('2d');
+const COLOURS = ['#c41c83', '#ff4fb0', '#8b5cf6', '#38bdf8', '#22d3ee', '#7ef7c8', '#ffd166', '#fb7185', '#a3e635'];
+let game = create(Date.now() % 100000);
+let last = performance.now();
+
+function draw(g) {
+  g2.fillStyle = '#120f12';
+  g2.fillRect(0, 0, W, H);
+  g2.strokeStyle = '#241a24';
+  g2.lineWidth = 1;
+  for (let x = 0; x < W; x += 60) { g2.beginPath(); g2.moveTo(x, 0); g2.lineTo(x, H); g2.stroke(); }
+  for (let y = 0; y < H; y += 60) { g2.beginPath(); g2.moveTo(0, y); g2.lineTo(W, y); g2.stroke(); }
+
+  for (const b of g.bricks) {
+    if (!b.alive) continue;
+    g2.fillStyle = COLOURS[b.r % COLOURS.length];
+    g2.globalAlpha = 0.92;
+    g2.fillRect(b.x, b.y, BW, BH);
+    g2.globalAlpha = 1;
+    g2.fillStyle = '#ffffff22';
+    g2.fillRect(b.x, b.y, BW, 6);
+  }
+  for (const p of g.parts) {
+    const k = 1 - p.age / p.life;
+    g2.globalAlpha = Math.max(0, k);
+    g2.fillStyle = COLOURS[p.color % COLOURS.length];
+    g2.fillRect(p.x - 3, p.y - 3, 6, 6);
+  }
+  g2.globalAlpha = 1;
+  g2.fillStyle = '#22d3ee';
+  g2.fillRect(g.padX, PAD_Y, PAD_W, PAD_H);
+  g2.beginPath();
+  g2.arc(g.ball.x, g.ball.y, 12, 0, Math.PI * 2);
+  g2.fillStyle = '#fff';
+  g2.shadowColor = '#c41c83';
+  g2.shadowBlur = 28;
+  g2.fill();
+  g2.shadowBlur = 0;
+  g2.fillStyle = '#fff';
+  g2.font = 'bold 44px ui-monospace, monospace';
+  g2.fillText(String(g.score).padStart(5, '0'), 24, H - 26);
+  g2.font = 'bold 30px ui-monospace, monospace';
+  g2.fillStyle = '#c41c83';
+  g2.fillText('LIVES ' + '●'.repeat(Math.max(0, g.lives)), W - 220, H - 26);
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  tick(game, dt);
+  draw(game);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
